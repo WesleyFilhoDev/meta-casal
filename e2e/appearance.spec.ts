@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { startFakeUploadThing } from "./fake-uploadthing";
 import { expect, signUp, test } from "./helpers";
 
 test("nome e cores valem para o app inteiro", async ({ page }) => {
@@ -23,7 +24,6 @@ test("nome e cores valem para o app inteiro", async ({ page }) => {
 });
 
 test("galeria: legenda, capa, ordem e remoção", async ({ page, sql }) => {
-  // As fotos entram direto no banco: o envio real depende do UploadThing.
   await page.route("**/_next/image**", (route) =>
     route.fulfill({
       contentType: "image/svg+xml",
@@ -62,6 +62,25 @@ test("galeria: legenda, capa, ordem e remoção", async ({ page, sql }) => {
   await expect(captions).toHaveText(["Casa", "Serra"]);
   await page.goto("/");
   await expect(page.locator("main section img")).toHaveCount(0);
+});
+
+test("fotos enviadas aparecem na galeria sem recarregar", async ({ page }) => {
+  const stop = await startFakeUploadThing();
+  try {
+    await signUp(page, "Ana");
+    await page.goto("/galeria");
+    const photo = (name: string) => ({ name, mimeType: "image/png", buffer: Buffer.alloc(64, 1) });
+    await page.getByLabel("Escolher fotos").setInputFiles([photo("a.png"), photo("b.png")]);
+    await expect(page.getByRole("button", { name: "Usar como capa" })).toHaveCount(2);
+    await expect(page.getByRole("button", { name: "Adicionar fotos" })).toBeEnabled();
+
+    await page
+      .getByLabel("Escolher fotos")
+      .setInputFiles({ name: "grande.png", mimeType: "image/png", buffer: Buffer.alloc(5 * 1024 * 1024) });
+    await expect(page.getByText("“grande.png” passa de 4 MB")).toBeVisible();
+  } finally {
+    await stop();
+  }
 });
 
 test("envio de fotos exige sessão", async ({ request }) => {

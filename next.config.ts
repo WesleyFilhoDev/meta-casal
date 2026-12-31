@@ -5,6 +5,8 @@ import type { NextConfig } from "next";
 const inCodespacesDev = process.env.NODE_ENV === "development" && process.env.CODESPACES === "true";
 
 const nextConfig: NextConfig = {
+  // O terminal de desenvolvimento mostraria os argumentos das actions, incluindo e-mail e senha.
+  logging: { serverFunctions: false },
   ...(inCodespacesDev && {
     allowedDevOrigins: ["*.app.github.dev"],
     experimental: { serverActions: { allowedOrigins: ["localhost:3000"] } },
