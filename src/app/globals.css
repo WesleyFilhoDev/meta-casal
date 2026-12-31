@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-text: var(--primary-text);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-bar: var(--accent-bar);
+  --color-page: var(--page);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-danger: #a33a2c;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-display: var(--font-newsreader), Georgia, serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-page text-ink font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display text-balance;
+  }
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary-text);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: rgb(28 36 30 / 0.45);
+  }
+}
+
+@layer components {
+  .field {
+    @apply border-line w-full rounded-lg border bg-white px-3 py-2.5 text-base;
+  }
+  select {
+    padding-right: 0.5rem;
+  }
+  .field[aria-invalid="true"] {
+    @apply border-danger;
+  }
+  .card {
+    @apply border-line rounded-2xl border bg-white;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
