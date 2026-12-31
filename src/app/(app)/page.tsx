@@ -3,24 +3,30 @@ import Link from "next/link";
 import { ContributionList, FinancialGoalButton, NewContributionButton } from "@/components/finance";
 import { FinanceSummary } from "@/components/finance-summary";
 import { GoalItem, NewGoalButton } from "@/components/goals";
+import { PhotoWall } from "@/components/photo-wall";
+import { buttonClass } from "@/components/ui/button";
 import { GOAL_YEAR } from "@/lib/constants";
 import { getContributionOptions } from "@/lib/contribution-options";
 import { yearCountdown } from "@/lib/dates";
-import { getFinance, getGoalCounts, getGoals } from "@/lib/queries";
+import { features } from "@/lib/features";
+import { getFinance, getGoalCounts, getGoals, getPhotos } from "@/lib/queries";
 import { getSpace } from "@/lib/space";
 
 const RECENT = 5;
 const linkClass = "text-primary-text inline-block py-2 font-medium underline underline-offset-4";
 
 export default async function DashboardPage() {
-  const [{ space }, finance, goals, counts, options] = await Promise.all([
+  const [{ space }, finance, goals, counts, options, photos] = await Promise.all([
     getSpace(),
     getFinance(RECENT),
     getGoals({}, RECENT),
     getGoalCounts(),
     getContributionOptions(),
+    getPhotos(),
   ]);
   const cover = space.coverPhoto;
+  // A capa já aparece logo acima do mural.
+  const wall = photos.filter((photo) => photo.id !== cover?.id);
 
   return (
     <div className="space-y-6">
@@ -45,6 +51,32 @@ export default async function DashboardPage() {
         <h1 className="text-4xl break-words md:text-6xl">{space.name}</h1>
         <p className="mt-2 text-lg">{yearCountdown(options.today, GOAL_YEAR)}</p>
       </section>
+
+      {wall.length > 0 ? (
+        <section aria-labelledby="mural">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 id="mural" className="text-2xl">
+              Nossos momentos
+            </h2>
+            <Link href="/galeria" className={linkClass}>
+              Ver galeria
+            </Link>
+          </div>
+          <PhotoWall photos={wall} />
+        </section>
+      ) : (
+        features.uploads && (
+          <section className="card flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+            <div>
+              <h2 className="text-2xl">Nossos momentos</h2>
+              <p className="text-muted">Adicionem fotos à galeria para montar o mural de vocês aqui.</p>
+            </div>
+            <Link href="/galeria" className={buttonClass("outline")}>
+              Adicionar fotos
+            </Link>
+          </section>
+        )
+      )}
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <section className="card p-5 sm:p-6">

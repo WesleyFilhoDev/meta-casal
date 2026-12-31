@@ -61,7 +61,44 @@ test("galeria: legenda, capa, ordem e remoção", async ({ page, sql }) => {
   await page.getByRole("dialog").getByRole("button", { name: "Excluir foto" }).click();
   await expect(captions).toHaveText(["Casa", "Serra"]);
   await page.goto("/");
-  await expect(page.locator("main section img")).toHaveCount(0);
+  // Sem capa, sobram só as duas fotos do mural.
+  await expect(page.locator("main section img")).toHaveCount(2);
+});
+
+test("mural mostra a galeria sem a capa e amplia as fotos", async ({ page, sql }) => {
+  await page.route("**/_next/image**", (route) =>
+    route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"/>' }),
+  );
+  const email = await signUp(page, "Ana");
+  await expect(page.getByText("Adicionem fotos à galeria")).toBeVisible();
+  for (let position = 0; position < 8; position++) {
+    const key = randomUUID();
+    await sql.query(
+      `INSERT INTO "Photo" (id, url, "fileKey", caption, position, "coupleSpaceId")
+       SELECT $1, $2, $1, $3, $4, "coupleSpaceId" FROM "User" WHERE email = $5`,
+      [key, `https://teste.ufs.sh/f/${key}`, `Foto ${"ABCDEFGH"[position]}`, position, email],
+    );
+    if (position === 0)
+      await sql.query(
+        'UPDATE "CoupleSpace" SET "coverPhotoId" = $1 WHERE id = (SELECT "coupleSpaceId" FROM "User" WHERE email = $2)',
+        [key, email],
+      );
+  }
+  await page.goto("/");
+  const wall = page.getByRole("region", { name: "Nossos momentos" });
+  await expect(wall.getByRole("button")).toHaveCount(5);
+  await expect(wall.getByRole("button", { name: "Ampliar Foto A" })).toHaveCount(0);
+
+  // As 7 fotos fora a capa ficam acessíveis, mesmo as que não cabem no mural.
+  await wall.getByRole("button", { name: "Ampliar Foto F e ver mais 2" }).click();
+  const viewer = page.getByRole("dialog", { name: "Fotos do casal" });
+  await expect(viewer.getByText("5 de 7")).toBeVisible();
+  await viewer.getByRole("button", { name: "Próxima foto" }).click();
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer.getByRole("img", { name: "Foto H" })).toBeVisible();
+  await expect(viewer.getByRole("button", { name: "Próxima foto" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(viewer).toBeHidden();
 });
 
 test("fotos enviadas aparecem na galeria sem recarregar", async ({ page }) => {
