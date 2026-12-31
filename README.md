@@ -15,6 +15,8 @@ npm run db:deploy      # aplica as migrações
 npm run dev
 ```
 
+No **GitHub Codespaces** funciona da mesma forma, na porta 3000. Para o login com Google ali, cadastre também `https://NOME-DO-CODESPACE-3000.app.github.dev/api/auth/callback/google` como URI de redirecionamento.
+
 ## Variáveis de ambiente
 
 | Variável | Obrigatória | Para quê |
