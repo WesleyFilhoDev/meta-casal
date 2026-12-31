@@ -1,4 +1,4 @@
-import { createGoal, expect, signUp, test } from "./helpers";
+import { choose, createGoal, expect, signUp, test } from "./helpers";
 
 test("cria, filtra, edita, muda status e exclui metas", async ({ page }) => {
   await signUp(page, "Ana");
@@ -7,17 +7,17 @@ test("cria, filtra, edita, muda status e exclui metas", async ({ page }) => {
   const lisboa = page.getByRole("heading", { name: "Conhecer Lisboa" });
   const cozinha = page.getByRole("heading", { name: "Reformar a cozinha" });
 
-  await page.getByLabel("Categoria").selectOption("Casa");
+  await choose(page, "Categoria", "Casa");
   await expect(page).toHaveURL("/metas?categoria=CASA");
   await expect(lisboa).toBeHidden();
-  await page.getByLabel("Categoria").selectOption("");
+  await choose(page, "Categoria", "Todas");
   await expect(lisboa).toBeVisible();
 
-  await page.getByLabel("Status da meta Conhecer Lisboa").selectOption("Concluída");
-  await expect(page.getByLabel("Status da meta Conhecer Lisboa")).toBeEnabled();
+  await choose(page, "Status da meta Conhecer Lisboa", "Concluída");
+  await expect(page.getByLabel("Status da meta Conhecer Lisboa")).toHaveAttribute("aria-busy", "false");
   await page.reload();
-  await expect(page.getByLabel("Status da meta Conhecer Lisboa")).toHaveValue("CONCLUIDA");
-  await page.getByLabel("Status", { exact: true }).selectOption("Pendente");
+  await expect(page.getByLabel("Status da meta Conhecer Lisboa")).toHaveText("Concluída");
+  await choose(page, "Status", "Pendente");
   await expect(lisboa).toBeHidden();
   await expect(cozinha).toBeVisible();
 
@@ -41,4 +41,31 @@ test("cria, filtra, edita, muda status e exclui metas", async ({ page }) => {
 
   await page.goto("/");
   await expect(page.getByText("1 de 1 concluída")).toBeVisible();
+});
+
+test("seletor funciona pelo teclado dentro do modal", async ({ page }) => {
+  await signUp(page, "Ana");
+  await page.goto("/metas");
+  await page.getByRole("button", { name: "Nova meta" }).click();
+  const dialog = page.getByRole("dialog");
+  const category = dialog.getByRole("combobox", { name: "Categoria" });
+  await category.focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("listbox")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog.getByRole("listbox")).toBeHidden();
+  await expect(dialog).toBeVisible();
+
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(category).toHaveText("Casa");
+  await page.keyboard.type("sa");
+  await page.keyboard.press("Enter");
+  await expect(category).toHaveText("Saúde");
+  await expect(category).toBeFocused();
+
+  await dialog.getByLabel("Título").fill("Correr 10 km");
+  await dialog.getByRole("button", { name: "Criar meta" }).click();
+  await expect(page.getByText("Saúde, até 31 dez 2027")).toBeVisible();
 });

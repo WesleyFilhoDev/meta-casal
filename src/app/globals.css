@@ -30,7 +30,6 @@
     @apply font-display text-balance;
   }
   button:not(:disabled),
-  select,
   summary {
     cursor: pointer;
   }
@@ -46,9 +45,6 @@
 @layer components {
   .field {
     @apply border-line w-full rounded-lg border bg-white px-3 py-2.5 text-base;
-  }
-  select {
-    padding-right: 0.5rem;
   }
   .field[aria-invalid="true"] {
     @apply border-danger;

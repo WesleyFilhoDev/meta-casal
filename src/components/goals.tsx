@@ -18,7 +18,17 @@ import {
 import { Button, IconButton } from "./ui/button";
 import { Field, FormMessage } from "./ui/field";
 import { ConfirmModal, Modal } from "./ui/modal";
+import { Select } from "./ui/select";
 import { runAction, useForm } from "./ui/use-form";
+
+const STATUS_OPTIONS = GOAL_STATUSES.map((value) => ({ value, label: STATUS_LABEL[value] }));
+const CATEGORY_OPTIONS = GOAL_CATEGORIES.map((value) => ({ value, label: CATEGORY_LABEL[value] }));
+
+const STATUS_STYLE: Record<GoalStatus, string> = {
+  PENDENTE: "bg-soft text-ink",
+  EM_ANDAMENTO: "bg-accent text-on-accent",
+  CONCLUIDA: "bg-primary text-on-primary",
+};
 
 function GoalForm({ goal, onDone }: { goal?: GoalView; onDone: () => void }) {
   const form = useForm(goalSchema, (input) => saveGoal(goal?.id ?? null, input), onDone);
@@ -35,24 +45,12 @@ function GoalForm({ goal, onDone }: { goal?: GoalView; onDone: () => void }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Categoria" errors={form.errors.category}>
           {(props) => (
-            <select {...props} name="category" defaultValue={goal?.category ?? "VIAGEM"}>
-              {GOAL_CATEGORIES.map((value) => (
-                <option key={value} value={value}>
-                  {CATEGORY_LABEL[value]}
-                </option>
-              ))}
-            </select>
+            <Select {...props} name="category" options={CATEGORY_OPTIONS} defaultValue={goal?.category ?? "VIAGEM"} />
           )}
         </Field>
         <Field label="Status" errors={form.errors.status}>
           {(props) => (
-            <select {...props} name="status" defaultValue={goal?.status ?? "PENDENTE"}>
-              {GOAL_STATUSES.map((value) => (
-                <option key={value} value={value}>
-                  {STATUS_LABEL[value]}
-                </option>
-              ))}
-            </select>
+            <Select {...props} name="status" options={STATUS_OPTIONS} defaultValue={goal?.status ?? "PENDENTE"} />
           )}
         </Field>
       </div>
@@ -137,21 +135,14 @@ export function GoalItem({ goal }: { goal: GoalView }) {
           </IconButton>
         </div>
       </div>
-      <select
+      <Select
         aria-label={`Status da meta ${goal.title}`}
+        aria-busy={pending}
+        options={STATUS_OPTIONS}
         value={status}
-        disabled={pending}
-        onChange={(event) => changeStatus(event.target.value as GoalStatus)}
-        className={`mt-3 min-h-11 rounded-lg px-3 font-medium ${
-          done ? "bg-primary text-on-primary" : "bg-soft text-ink"
-        }`}
-      >
-        {GOAL_STATUSES.map((value) => (
-          <option key={value} value={value} className="text-ink bg-white">
-            {STATUS_LABEL[value]}
-          </option>
-        ))}
-      </select>
+        onChange={(next) => changeStatus(next as GoalStatus)}
+        className={`mt-3 min-h-11 rounded-full py-2 pr-3 pl-4 font-medium hover:brightness-95 ${STATUS_STYLE[status]}`}
+      />
       <FormMessage>{message}</FormMessage>
 
       {dialog === "edit" && (
@@ -187,26 +178,22 @@ export function GoalFilters({ status, category }: { status?: string; category?: 
     <div className="grid grid-cols-2 gap-3 sm:max-w-md" aria-busy={pending}>
       <Field label="Status">
         {(props) => (
-          <select {...props} value={status ?? ""} onChange={(event) => apply("status", event.target.value)}>
-            <option value="">Todos</option>
-            {GOAL_STATUSES.map((value) => (
-              <option key={value} value={value}>
-                {STATUS_LABEL[value]}
-              </option>
-            ))}
-          </select>
+          <Select
+            {...props}
+            value={status ?? ""}
+            onChange={(value) => apply("status", value)}
+            options={[{ value: "", label: "Todos" }, ...STATUS_OPTIONS]}
+          />
         )}
       </Field>
       <Field label="Categoria">
         {(props) => (
-          <select {...props} value={category ?? ""} onChange={(event) => apply("categoria", event.target.value)}>
-            <option value="">Todas</option>
-            {GOAL_CATEGORIES.map((value) => (
-              <option key={value} value={value}>
-                {CATEGORY_LABEL[value]}
-              </option>
-            ))}
-          </select>
+          <Select
+            {...props}
+            value={category ?? ""}
+            onChange={(value) => apply("categoria", value)}
+            options={[{ value: "", label: "Todas" }, ...CATEGORY_OPTIONS]}
+          />
         )}
       </Field>
     </div>

@@ -1,4 +1,4 @@
-import { addContribution, expect, setFinancialGoal, signUp, test } from "./helpers";
+import { addContribution, choose, expect, setFinancialGoal, signUp, test } from "./helpers";
 
 test("aportes atualizam total, restante, percentual e histórico", async ({ page }) => {
   await signUp(page, "Ana");
@@ -18,7 +18,7 @@ test("aportes atualizam total, restante, percentual e histórico", async ({ page
   await dialog.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(dialog.getByText("Informe um valor como 1.500,00")).toBeVisible();
   await dialog.getByLabel("Valor").fill("8.499,50");
-  await dialog.getByLabel("Quem fez").selectOption("Nós dois");
+  await choose(dialog, "Quem fez", "Nós dois");
   await dialog.getByLabel("Data do aporte").fill("2026-11-05");
   await dialog.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(summary).toContainText("50%");

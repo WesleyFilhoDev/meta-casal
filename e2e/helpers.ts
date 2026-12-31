@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import { Pool } from "pg";
 
 export const PASSWORD = "senha-segura-2027";
@@ -31,12 +31,18 @@ export async function signUp(page: Page, name: string, path = "/cadastro") {
   return email;
 }
 
+/** Escolhe uma opção no seletor estilizado. */
+export async function choose(scope: Page | Locator, label: string, option: string) {
+  await scope.getByRole("combobox", { name: label, exact: true }).click();
+  await scope.getByRole("option", { name: option, exact: true }).click();
+}
+
 export async function createGoal(page: Page, title: string, category = "Viagem") {
   await page.goto("/metas");
   await page.getByRole("button", { name: "Nova meta" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Título").fill(title);
-  await dialog.getByLabel("Categoria").selectOption(category);
+  await choose(dialog, "Categoria", category);
   await dialog.getByRole("button", { name: "Criar meta" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
