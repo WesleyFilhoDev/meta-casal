@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addContribution, createGoal, expect, setFinancialGoal, signUp, test } from "./helpers";
+import { addContribution, choose, createGoal, expect, setFinancialGoal, signUp, test } from "./helpers";
 
 async function createInvite(page: Page) {
   await page.goto("/configuracoes");
@@ -110,7 +110,7 @@ test("outra conta não altera dados alheios, mesmo trocando o id na requisição
   await attacker.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(attacker.getByText("Esta meta não existe mais")).toBeVisible();
   await attacker.getByRole("button", { name: "Cancelar" }).click();
-  await attacker.getByLabel("Status da meta Meta original").selectOption("Concluída");
+  await choose(attacker, "Status da meta Meta original", "Concluída");
   await expect(attacker.getByText("Esta meta não existe mais")).toBeVisible();
   await attacker.getByRole("button", { name: "Excluir meta" }).click();
   await attacker.getByRole("dialog").getByRole("button", { name: "Excluir meta" }).click();
@@ -121,7 +121,7 @@ test("outra conta não altera dados alheios, mesmo trocando o id na requisição
   await attacker.getByLabel("Valor").fill("999");
   await attacker.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(attacker.getByText("Escolha alguém do espaço de vocês")).toBeVisible();
-  await attacker.getByLabel("Quem fez").selectOption("Nós dois");
+  await choose(attacker, "Quem fez", "Nós dois");
   await attacker.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(attacker.getByText("Este aporte não existe mais")).toBeVisible();
   await attacker.getByRole("button", { name: "Cancelar" }).click();

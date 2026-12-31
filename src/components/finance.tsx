@@ -10,6 +10,7 @@ import { contributionSchema, financialGoalSchema } from "@/lib/validation/financ
 import { Button, IconButton, type ButtonVariant } from "./ui/button";
 import { Field, FormMessage } from "./ui/field";
 import { ConfirmModal, Modal } from "./ui/modal";
+import { Select } from "./ui/select";
 import { useForm } from "./ui/use-form";
 
 type FinancialGoalView = { title: string; description: string | null; targetCents: number };
@@ -107,18 +108,15 @@ function ContributionForm({
         </Field>
         <Field label="Quem fez" errors={form.errors.contributorId}>
           {(props) => (
-            <select
+            <Select
               {...props}
               name="contributorId"
               defaultValue={contribution ? (contribution.contributorId ?? "") : options.currentUserId}
-            >
-              {options.members.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name}
-                </option>
-              ))}
-              <option value="">Nós dois</option>
-            </select>
+              options={[
+                ...options.members.map(({ id, name }) => ({ value: id, label: name })),
+                { value: "", label: "Nós dois" },
+              ]}
+            />
           )}
         </Field>
       </div>

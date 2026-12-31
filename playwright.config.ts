@@ -1,11 +1,8 @@
 import "dotenv/config";
 import { defineConfig, devices } from "@playwright/test";
+import { FAKE_INGEST_URL, FAKE_TOKEN } from "./e2e/fake-uploadthing";
 
 const PORT = 3100;
-// Token fictício: ativa a interface de upload sem alcançar nenhuma conta real.
-const FAKE_UPLOADTHING_TOKEN = Buffer.from(
-  JSON.stringify({ apiKey: "sk_test_ficticio", appId: "ficticio", regions: ["sea1"] }),
-).toString("base64");
 
 /** Roda sobre o build (`npm run build`) e o banco de DATABASE_URL. Cada teste cria as próprias contas. */
 export default defineConfig({
@@ -18,7 +15,8 @@ export default defineConfig({
   webServer: {
     command: `npm start -- -p ${PORT}`,
     url: `http://localhost:${PORT}/login`,
-    env: { AUTH_TRUST_HOST: "true", UPLOADTHING_TOKEN: FAKE_UPLOADTHING_TOKEN },
+    // Chaves fictícias: o envio de fotos vai para o servidor de e2e/fake-uploadthing.ts.
+    env: { AUTH_TRUST_HOST: "true", UPLOADTHING_TOKEN: FAKE_TOKEN, UPLOADTHING_INGEST_URL: FAKE_INGEST_URL },
     reuseExistingServer: false,
   },
 });

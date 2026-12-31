@@ -59,7 +59,7 @@ export function UploadButton() {
       />
       <Button disabled={isUploading} onClick={() => input.current?.click()}>
         <ImagePlus size={18} aria-hidden />
-        {isUploading ? `Enviando… ${progress}%` : "Adicionar fotos"}
+        {!isUploading ? "Adicionar fotos" : progress < 100 ? `Enviando… ${progress}%` : "Salvando na galeria…"}
       </Button>
       <FormMessage>{error}</FormMessage>
     </div>
