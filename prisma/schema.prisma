@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum GoalStatus {
+  EM_ANDAMENTO
+  PENDENTE
+  CONCLUIDA
+}
+
+enum GoalCategory {
+  VIAGEM
+  CASA
+  CARREIRA
+  SAUDE
+  LAZER
+  OUTRO
+}
+
+// ---------- Auth.js ----------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  coupleSpaceId String?
+  coupleSpace   CoupleSpace?   @relation(fields: [coupleSpaceId], references: [id], onDelete: SetNull)
+  accounts      Account[]
+  sessions      Session[]
+  contributions Contribution[]
+
+  @@index([coupleSpaceId])
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+// ---------- Domínio ----------
+
+model CoupleSpace {
+  id              String    @id @default(cuid())
+  name            String
+  primaryColor    String
+  secondaryColor  String
+  accentColor     String
+  inviteCode      String?   @unique
+  inviteExpiresAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  coverPhotoId String? @unique
+  coverPhoto   Photo?  @relation("CoverPhoto", fields: [coverPhotoId], references: [id], onDelete: SetNull)
+
+  members        User[]
+  goals          Goal[]
+  financialGoals FinancialGoal[]
+  photos         Photo[]         @relation("SpacePhotos")
+}
+
+model Goal {
+  id          String       @id @default(cuid())
+  title       String
+  description String?
+  category    GoalCategory
+  status      GoalStatus   @default(PENDENTE)
+  targetDate  DateTime     @db.Date
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  coupleSpaceId String
+  coupleSpace   CoupleSpace @relation(fields: [coupleSpaceId], references: [id], onDelete: Cascade)
+
+  @@index([coupleSpaceId, status, targetDate])
+}
+
+model FinancialGoal {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  targetCents Int
+  year        Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  coupleSpaceId String
+  coupleSpace   CoupleSpace    @relation(fields: [coupleSpaceId], references: [id], onDelete: Cascade)
+  contributions Contribution[]
+
+  @@unique([coupleSpaceId, year])
+}
+
+model Contribution {
+  id          String   @id @default(cuid())
+  amountCents Int
+  date        DateTime @db.Date
+  note        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  financialGoalId String
+  financialGoal   FinancialGoal @relation(fields: [financialGoalId], references: [id], onDelete: Cascade)
+  // Vazio significa "Nós dois".
+  contributorId   String?
+  contributor     User?         @relation(fields: [contributorId], references: [id], onDelete: SetNull)
+
+  @@index([financialGoalId, date])
+  @@index([contributorId])
+}
+
+model Photo {
+  id        String   @id @default(cuid())
+  url       String
+  fileKey   String   @unique
+  caption   String?
+  position  Int
+  createdAt DateTime @default(now())
+
+  coupleSpaceId String
+  coupleSpace   CoupleSpace  @relation("SpacePhotos", fields: [coupleSpaceId], references: [id], onDelete: Cascade)
+  coverOf       CoupleSpace? @relation("CoverPhoto")
+
+  @@index([coupleSpaceId, position])
+}
